@@ -52,14 +52,14 @@
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
-- **Timeline** (giờ, sự kiện, release id): hotfix → gate chặn → override → phát hiện regression → rollback:
-- **Thay đổi trong hotfix** (`diff` với v2):
-- **Nguyên nhân gốc** và chuỗi bằng chứng: trường bị đổi → biểu hiện trong trace (≥ 2 trace id) → check gate hỏng (giá trị so với ngưỡng):
-- **Nếu policy chỉ có ngưỡng tuyệt đối**, lỗi này có bị bắt không? (dẫn số):
-- **Override:** reason, ticket. Override nên được kiểm soát thế nào:
-- **Rollback:** lệnh, thời gian thực hiện, vì sao nhanh hơn rollback code:
-- **Phòng ngừa:** bạn sẽ đổi gì trong policy/quy trình:
-- Link PR có check `eval-gate` đỏ:
+- **Timeline** (GMT+7): khoảng 22:30 tạo hotfix v3 (`sha256:95f96518a179b46a`); 22:30:13 gate chặn, release `rel-1f039855df` (`blocked`); 22:30:30 override promote, release `rel-c8d2a754d4` (`override-promoted`); 22:30:39 rollback, release `rel-baeb69194f` (`rolled-back`). Production cuối cùng là v2 (`sha256:17f3738fc8cf61ff`).
+- **Thay đổi trong hotfix** (`diff` với v2): `params.temperature` tăng từ `0.1` lên `1.0`; model `logix-mini`, `max_tokens: 256` và tool `lookup_order` không đổi. Nội dung prompt được serialize lại trong YAML.
+- **Nguyên nhân gốc** và chuỗi bằng chứng: temperature cao làm giảm độ chính xác của các trường phân loại. Score giảm từ **93.3%** ở v2 xuống **75.0%** ở v3; `category` 95% → 80%, `priority` 95% → 75%, `escalate` 90% → 70%. Trace v3 `T006`, ID `b62d102676016df4f87b134c5f40ac59`, dự đoán `escalate: true` cho ticket hoàn tiền; trace `T008`, ID `04af316b13a2fe2f68dc1b05a6968350`, cũng dự đoán `escalate: true` cho ticket giao sai địa chỉ. Cả hai trace có `field_accuracy: 0.67`; version candidate `cand-95f96518`, digest `sha256:95f96518a179b46a`. Gate hỏng ở `score_drop`: **0.1833 > 0.02**; các check JSON (1.0000), tool error (0.0000), latency ratio (1.0104) và cost ratio (1.0000) đều đạt.
+- **Nếu policy chỉ có ngưỡng tuyệt đối**, lỗi này có bị bắt không? Không với các ngưỡng tuyệt đối hiện có: JSON hợp lệ 100% đạt ngưỡng 95%, tool error 0% đạt ngưỡng 5%. Policy không đặt ngưỡng score tuyệt đối; nhờ so với baseline, gate mới bắt được score giảm 18.33 điểm phần trăm.
+- **Override:** dùng `emergency-promotion-v1`, reason: “Hotfix được yêu cầu khẩn cấp; ghi nhận regression trước khi rollback”, ticket `INC-26001`. Override cần giới hạn theo allowlist, bắt buộc reason/ticket, có người phê duyệt độc lập và theo dõi thời hạn để rollback ngay khi có regression.
+- **Rollback:** chạy `python src/run.py rollback --to-version 2 --reason "Hotfix gây regression; khôi phục production về v2" --ticket INC-26001`. Audit ghi rollback lúc 22:30:39; khoảng 9 giây sau override. Rollback chỉ dời nhãn production trong registry về version/digest v2 đã đăng ký, không cần build và deploy lại code.
+- **Phòng ngừa:** giữ gate so sánh score với baseline; review mọi thay đổi temperature/prompt; yêu cầu CI và eval đủ mẫu trước promote; override chỉ dùng khi khẩn cấp, có phê duyệt/ticket và kế hoạch rollback.
+- Link PR có check `eval-gate` đỏ: https://github.com/cuakicuc4444/K5-Track2-DAY26-NguyenNgocVinh-2A202603877-LLMOps-AgentOps-Release-Observability/pull/2
 
 ## 7. Bonus (bỏ trống nếu không làm)
 

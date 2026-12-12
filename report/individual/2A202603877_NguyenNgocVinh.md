@@ -15,10 +15,10 @@
 
 ## 2. CP1 — Trace agent ADK
 
-- Example 1 (span tool): trace ID và ảnh cần bổ sung từ Langfuse.
-- Example 2 (`hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example=named-trace`): trace ID và ảnh cần bổ sung từ Langfuse.
-- Example 3 (`research-pipeline`, researcher → writer): trace ID và ảnh cần bổ sung từ Langfuse.
-- Example 4 (`adk-request`, score `user-feedback` = 1, NUMERIC): trace ID `71bed889641cf22879665dea052c5b81`; ảnh cần bổ sung.
+- Example 1 (span tool): trace ID `d6374ea7c6194b447ef2cd260721c75c`; ảnh `cp1-trace-example1.png` và `cp1-trace-example1-detail.png`.
+- Example 2 (`hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example=named-trace`): trace ID `daec7a02d8daf7450a1487c19f42c51a`; ảnh `cp1-trace-named.png`.
+- Example 3 (`research-pipeline`, researcher → writer): trace ID `7004c8624a486a286f863890b1afed71`; ảnh `cp1-trace-pipeline.png`. Trace có root `invocation [hello_app]`, workflow `research_pipeline`, hai agent `researcher` và `writer`; metadata `session_id=pipeline-session`.
+- Example 4 (`adk-request`, score `user-feedback` = 1, NUMERIC): trace ID `71bed889641cf22879665dea052c5b81`; ảnh `cp1-trace-score.png`.
 - Vì sao Example 2 phải dùng `run_async()`: `propagate_attributes` dựa vào OpenTelemetry context; chạy bất đồng bộ giữ context xuyên suốt quá trình agent chạy, nên trace name, tags và metadata được gắn đúng vào trace.
 
 ## 3. CP2 — Release unit và baseline
@@ -62,12 +62,12 @@
 - **Override:** dùng `emergency-promotion-v1`, reason: “Hotfix được yêu cầu khẩn cấp; ghi nhận regression trước khi rollback”, ticket `INC-26001`. Override cần giới hạn theo allowlist, bắt buộc reason/ticket, có người phê duyệt độc lập và theo dõi thời hạn để rollback ngay khi có regression.
 - **Rollback:** chạy `python src/run.py rollback --to-version 2 --reason "Hotfix gây regression; khôi phục production về v2" --ticket INC-26001`. Audit ghi rollback lúc 22:30:39; khoảng 9 giây sau override. Rollback chỉ dời nhãn production trong registry về version/digest v2 đã đăng ký, không cần build và deploy lại code.
 - **Phòng ngừa:** giữ gate so sánh score với baseline; review mọi thay đổi temperature/prompt; yêu cầu CI và eval đủ mẫu trước promote; override chỉ dùng khi khẩn cấp, có phê duyệt/ticket và kế hoạch rollback.
-- Link PR có check `eval-gate` đỏ: https://github.com/cuakicuc4444/K5-Track2-DAY26-NguyenNgocVinh-2A202603877-LLMOps-AgentOps-Release-Observability/pull/2
+- Link PR có check `eval-gate` đỏ: https://github.com/cuakicuc4444/K5-Track2-DAY26-NguyenNgocVinh-2A202603877-LLMOps-AgentOps-Release-Observability/pull/2; ảnh lần rerun: [cp5-pr-eval-gate-rerun-failed.png](../../submission/evidence/cp5-pr-eval-gate-rerun-failed.png).
 
 ## 7. Bonus (bỏ trống nếu không làm)
 
 - B1 — Canary: đã cài `assign`/`abort`; hai test trong `tests/test_my_canary.py` kiểm tra assignment không đổi khi tăng tỷ lệ và abort trả danh sách session canary để drain. Kết quả đã chạy: 2 passed. Hash ổn định theo session_id chưa đủ nếu mỗi lượt tính lại cohort theo tỷ lệ hiện tại; session đang mở có thể đổi bundle sau khi tăng tỷ lệ.
-- B2 — Drift: đã cài `psi`, nhưng chưa chạy `python src/run.py drift` và `eval --dataset peak`; chưa có PSI/metric peak để báo cáo.
+- B2 — Drift: chạy `python src/run.py drift`, PSI = **0.4339**, kết luận `drift`. Phân phối category thay đổi rõ nhất ở `giao_tre` (30.0% → 57.5%) và `hang_hong` (20.0% → 5.0%). Với production v2 trên dataset peak `ds-ca3132f843`, n=20, coverage 100%, score **90.0%** (category 85%, priority 90%, escalate 95%), JSON hợp lệ 95%, tool error 0%, p95 1141 ms, cost $0.000091/item. Evidence: [PSI drift](../../submission/evidence/drift-psi.txt), [eval v2 peak](../../submission/reports/eval-v2-peak.json).
 
 ## 8. Khó khăn và cách xử lý
 
@@ -76,7 +76,7 @@
 
 ## 9. Tự đánh giá
 
-- Điểm tự chấm theo `RUBRIC.md` (C1–C6, bonus): tự đối chiếu rubric trước khi nộp; lưu ý CP1 còn thiếu ID/ảnh ba trace đầu và CP4 còn thiếu ảnh check xanh.
+- Điểm tự chấm theo `RUBRIC.md` (C1–C6, bonus): tự đối chiếu rubric trước khi nộp; CP1 đã có ID/ảnh các trace, CP4 còn thiếu bằng chứng check xanh trên PR.
 - Điều bạn học được nhiều nhất: gate phải phân biệt thiếu bằng chứng với regression; so score candidate với baseline giúp phát hiện hotfix giảm score 18.33 điểm phần trăm dù JSON/tool checks vẫn đạt.
 
 ## 10. Tài liệu tham khảo
